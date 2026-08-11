@@ -1,0 +1,63 @@
+services:
+  api:
+    container_name: airport-gate-api
+    build:
+      context: .
+      # Declared inline so the repository carries no loose Dockerfiles; the whole
+      # container setup is readable in this one file.
+      dockerfile_inline: |
+        FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+        WORKDIR /src
+
+        # Project files first: a source-only change then reuses the restored NuGet layer.
+        COPY AirportGateSystem.Core/*.csproj AirportGateSystem.Core/
+        COPY AirportGateSystem.Data/*.csproj AirportGateSystem.Data/
+        COPY AirportGateSystem.Application/*.csproj AirportGateSystem.Application/
+        COPY AirportGateSystem.API/*.csproj AirportGateSystem.API/
+        RUN dotnet restore AirportGateSystem.API/AirportGateSystem.API.csproj
+
+        COPY AirportGateSystem.Core/ AirportGateSystem.Core/
+        COPY AirportGateSystem.Data/ AirportGateSystem.Data/
+        COPY AirportGateSystem.Application/ AirportGateSystem.Application/
+        COPY AirportGateSystem.API/ AirportGateSystem.API/
+        RUN dotnet publish AirportGateSystem.API/AirportGateSystem.API.csproj \
+            --configuration Release --no-restore --output /app/publish
+
+        # Runtime image only: the SDK never ships to production.
+        FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+        WORKDIR /app
+        COPY --from=build /app/publish .
+        EXPOSE 5219
+        ENTRYPOINT ["dotnet", "AirportGateSystem.API.dll"]
+    environment:
+      # Kestrel has to bind every interface: localhost inside the container is
+      # not reachable from the host.
+      ASPNETCORE_URLS: http://+:5219
+      # Keeps Swagger UI available for whoever reviews the project.
+      ASPNETCORE_ENVIRONMENT: Development
+    ports:
+      - "5219:5219"
+
+  ui:
+    container_name: airport-fids-ui
+    build:
+      context: ./airport-fids-ui
+      dockerfile_inline: |
+        FROM node:22-alpine
+        WORKDIR /app
+
+        # Lockfile first, same layer-caching reason as the API above.
+        COPY package.json package-lock.json ./
+        RUN npm ci
+
+        COPY . .
+        RUN npm run build
+
+        EXPOSE 3000
+        CMD ["npm", "run", "start"]
+    ports:
+      - "3000:3000"
+    # Ordering only. The board is fetched by the browser, not by this container,
+    # so the UI still starts and shows OFFLINE if the API is not ready yet.
+    depends_on:
+      - api

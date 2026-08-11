@@ -1,0 +1,18 @@
+# Build output and dependencies are restored inside the image. Shipping the host
+# copies would bloat the build context and, worse, drop macOS-native binaries and
+# absolute host paths into a Linux container.
+**/bin
+**/obj
+**/node_modules
+**/.next
+**/out
+
+**/.git
+**/.gitignore
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+
+# Local SQLite database, if the API was ever run against the file provider.
+**/*.db

@@ -1,0 +1,40 @@
+@AirportGateSystem.API_HostAddress = http://localhost:5219
+
+### Domestic narrow-body arrival -> expects gate B1
+POST {{AirportGateSystem.API_HostAddress}}/api/flights
+Content-Type: application/json
+
+{
+  "flightNumber": "TK2416",
+  "aircraftSize": "NarrowBody",
+  "flightType": "Domestic",
+  "arrivalTime": "2026-08-12T09:30:00Z"
+}
+
+### International wide-body arrival -> expects gate A1
+POST {{AirportGateSystem.API_HostAddress}}/api/flights
+Content-Type: application/json
+
+{
+  "flightNumber": "SU2134",
+  "aircraftSize": "WideBody",
+  "flightType": "International",
+  "arrivalTime": "2026-08-12T10:15:00Z"
+}
+
+### Domestic wide-body arrival -> 400, C1 is out of service
+POST {{AirportGateSystem.API_HostAddress}}/api/flights
+Content-Type: application/json
+
+{
+  "flightNumber": "TK9999",
+  "aircraftSize": "WideBody",
+  "flightType": "Domestic",
+  "arrivalTime": "2026-08-12T11:00:00Z"
+}
+
+### FIDS board
+GET {{AirportGateSystem.API_HostAddress}}/api/flights
+Accept: application/json
+
+###

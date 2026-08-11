@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AirportGateSystem.API/AirportGateSystem.API.csproj" />
+  <Project Path="AirportGateSystem.Application/AirportGateSystem.Application.csproj" />
+  <Project Path="AirportGateSystem.Core/AirportGateSystem.Core.csproj" />
+  <Project Path="AirportGateSystem.Data/AirportGateSystem.Data.csproj" />
+</Solution>
